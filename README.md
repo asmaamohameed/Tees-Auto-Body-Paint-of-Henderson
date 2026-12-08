@@ -23,7 +23,7 @@ Then open http://localhost:5174
 - Motion: every animation respects the visitor's "reduce motion" setting. The reviews wall pauses on hover and has a pause button.
 
 ## Estimate form
-The estimate form works without a backend. On submit it opens the visitor's text app with a pre-filled message to (702) 675-7777.
-That only works if that number can receive texts. To receive requests by email instead (recommended):
-1. Create a free form at https://formspree.io and copy its endpoint (`https://formspree.io/f/xxxxxxx`).
-2. In `index.html`, search for `FORM_ENDPOINT` and paste the endpoint between the quotes.
+The estimate form emails each request through [FormSubmit](https://formsubmit.co) (free, no backend, works on any static host such as Cloudflare Pages or Vercel).
+- **One-time activation:** the first request from the live site makes FormSubmit send an "Activate Form" email to the inbox. Click the link in it; until then requests are not delivered and the form shows an error.
+- **Change the inbox:** in `index.html`, search for `FORM_ENDPOINT` and replace the email address. After activation, FormSubmit also gives you a random alias you can use in place of the address so it isn't visible in the page source.
+- Leaving `FORM_ENDPOINT` empty makes the form open the visitor's text app with a pre-filled message to (702) 675-7777 instead.

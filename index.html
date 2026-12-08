@@ -888,6 +888,8 @@ dialog.review-dialog{width:min(640px,92vw);border-radius:var(--r-lg);background:
           <h3>Request an estimate</h3>
           <p class="sub">Takes about a minute. Fields marked * are required.</p>
           <form class="qf" novalidate>
+            <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+
             <div class="field">
               <label for="f-name">Name <span class="req" aria-hidden="true">*</span></label>
               <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="f-name-err">
@@ -1080,9 +1082,11 @@ dialog.review-dialog{width:min(640px,92vw);border-radius:var(--r-lg);background:
 
 <script>
 (function(){
-  /* Paste a Formspree endpoint (https://formspree.io/f/xxxxxxx) here to receive estimate
-     requests by email. Left empty, the form opens a pre-filled text message to the shop. */
-  var FORM_ENDPOINT = '';
+  /* Estimate requests are emailed through FormSubmit (formsubmit.co, free, no backend).
+     The first request sends an activation email to this address; click it once.
+     To change the inbox, replace the address (or use the random alias FormSubmit gives you
+     after activation, which hides the email). Leave empty to fall back to a pre-filled text. */
+  var FORM_ENDPOINT = 'https://formsubmit.co/ajax/asmaa.mo104@gmail.com';
   var SHOP_SMS = '+17026757777';
 
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1336,8 +1340,18 @@ dialog.review-dialog{width:min(640px,92vw);border-radius:var(--r-lg);background:
     var first=String(d.get('name')).trim().split(' ')[0];
     if(FORM_ENDPOINT){
       sendBtn.disabled=true; sendBtn.classList.add('loading'); label.textContent='Sending…';
-      fetch(FORM_ENDPOINT,{method:'POST',body:d,headers:{Accept:'application/json'}})
-        .then(function(r){if(!r.ok) throw 0; showSuccess('Request sent','Thanks, '+first+'. Tee will call you back at '+d.get('phone')+'.');})
+      if(d.get('_honey')){showSuccess('Request sent','Thanks! We’ll call you back soon.');return;}
+      var payload={
+        _subject:'New estimate request: '+d.get('name')+' ('+d.get('service')+')',
+        _template:'table',
+        _captcha:'false',
+        Name:d.get('name'), Phone:d.get('phone'), Vehicle:d.get('vehicle')||'-',
+        Service:d.get('service'), 'What happened':d.get('message')||'-',
+        Page:location.href
+      };
+      fetch(FORM_ENDPOINT,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json',Accept:'application/json'}})
+        .then(function(r){if(!r.ok) throw 0; return r.json();})
+        .then(function(j){if(!j||String(j.success)!=='true') throw 0; showSuccess('Request sent','Thanks, '+first+'. Tee will call you back at '+d.get('phone')+'.');})
         .catch(function(){label.textContent='Try again'; alert('Sorry, that didn’t go through. Please call us at (702) 675-7777.');})
         .finally(function(){sendBtn.disabled=false; sendBtn.classList.remove('loading'); if(label.textContent==='Sending…') label.textContent='Send my request';});
     }else{
